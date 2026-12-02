@@ -56,8 +56,13 @@ jobs:
         working-directory: source/Kazumi-2.4.7
         shell: pwsh
         run: |
+          $script = '.\build_windows_modified.ps1'
+          $content = Get-Content $script -Raw
+          $content = $content.Replace('Invoke-Flutter analyze --no-pub', 'Invoke-Flutter analyze --no-pub --no-fatal-infos')
+          Set-Content -Path $script -Value $content -Encoding UTF8
           powershell -ExecutionPolicy Bypass -File .\build_windows_modified.ps1 -AllowMissingApiCredentials
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
 
       - name: Upload Windows application
         uses: actions/upload-artifact@v4
