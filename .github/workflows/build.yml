@@ -1,0 +1,53 @@
+name: Build Kazumi Windows
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      DANDANAPI_APPID: ${{ secrets.DANDANAPI_APPID }}
+      DANDANAPI_KEY: ${{ secrets.DANDANAPI_KEY }}
+      KAZUMI_APPID: ${{ secrets.KAZUMI_APPID }}
+      KAZUMI_KEY: ${{ secrets.KAZUMI_KEY }}
+
+    steps:
+      - name: Download source
+        uses: actions/checkout@v4
+
+      - name: Enable long paths
+        run: git config --system core.longpaths true
+
+      - name: Extract source
+        run: Expand-Archive Kazumi-2.4.7-modified-source.zip -DestinationPath source -Force
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2.16.0
+        with:
+          channel: master
+          flutter-version: 06f1c24345a29b26fc388ca8072f2b03a36a4d82
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '18'
+
+      - name: Test and build Windows
+        working-directory: source/Kazumi-2.4.7
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File .\build_windows_modified.ps1 -AllowMissingApiCredentials
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload Windows application
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kazumi-Windows-2.4.7-Modified
+          path: source/Kazumi-2.4.7/build/windows/x64/runner/Release/
+          if-no-files-found: error
+          retention-days: 7
